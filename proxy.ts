@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server';
 import { generalRateLimiter, getClientIP, getRateLimitHeaders } from '@/utils/rateLimit';
 import { SECURITY_CONFIG } from '@/config/security';
 import { buildContentSecurityPolicy, createNonce, CSP_HEADER, NONCE_HEADER } from '@/utils/csp';
+import { isLandingPageEnabled, LANDING_PATH } from '@/lib/landing';
 import {
   localeCookieMaxAge,
   localeCookieName,
@@ -21,6 +22,10 @@ const PUBLIC_PATHS = [
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) {
+    return true;
+  }
+  // Disabled, /landing stays behind auth like any unknown route (and 404s there).
+  if (pathname === LANDING_PATH && isLandingPageEnabled()) {
     return true;
   }
   if (
@@ -140,9 +145,10 @@ if (origin.host !== hostHeader && !SECURITY_CONFIG.CORS.ALLOWED_ORIGINS.includes
     }
   }
 
-  // Allow static files, Next.js internals and the auth API through
+  // Allow static files, Next.js internals, the auth API and the health probe through
   if (
     pathname.startsWith('/api/v1/auth') ||
+    pathname === '/api/v1/health' ||
     pathname.startsWith('/api/v1/locale') ||
     pathname.startsWith('/_next') ||
     pathname.startsWith('/static') ||

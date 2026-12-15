@@ -101,7 +101,7 @@ describe('proxy', () => {
     expect(first).not.toBe(second);
   });
 
-  it.each(['/_next/x.js', '/api/v1/auth/session', '/api/v1/locale', '/static/a', '/favicon.ico', '/logo.png'])(
+  it.each(['/_next/x.js', '/api/v1/auth/session', '/api/v1/locale', '/api/v1/health', '/static/a', '/favicon.ico', '/logo.png'])(
     'lets %s through without auth checks',
     async (path) => {
       const fetchMock = stubFetch();
@@ -210,6 +210,11 @@ describe('proxy', () => {
       expect(location(response)).toBe('/login');
     });
 
+    it('does not send the health probe to /register/init before an admin exists', async () => {
+      stubFetch({ admin: { initialized: false } });
+      expect((await proxy(makeRequest('/api/v1/health'))).status).toBe(200);
+    });
+
     it('lets /register/init through while no admin exists', async () => {
       stubFetch({ admin: { initialized: false } });
       expect((await proxy(makeRequest('/register/init'))).status).toBe(200);
@@ -276,6 +281,40 @@ describe('proxy', () => {
     it('allows access when the registration endpoint fails', async () => {
       stubFetch({ register: { ok: false, registration: false } });
       expect((await proxy(makeRequest('/register'))).status).toBe(200);
+    });
+  });
+
+  describe('/landing', () => {
+    afterEach(() => {
+      delete process.env.LANDING_PAGE_ENABLED;
+    });
+
+    it('is public when LANDING_PAGE_ENABLED is true', async () => {
+      process.env.LANDING_PAGE_ENABLED = 'true';
+      const fetchMock = stubFetch({ session: { user: null } });
+      const response = await proxy(makeRequest('/landing'));
+
+      expect(response.status).toBe(200);
+      expect(fetchMock.mock.calls.some(([url]) => url.includes('/auth/session'))).toBe(false);
+    });
+
+    it.each([undefined, 'false', '1'])(
+      'requires a session when LANDING_PAGE_ENABLED is %s',
+      async (value) => {
+        if (value !== undefined) process.env.LANDING_PAGE_ENABLED = value;
+        stubFetch({ session: { user: null } });
+        const response = await proxy(makeRequest('/landing'));
+
+        expect(location(response)).toBe('/login?callbackUrl=%2Flanding');
+      },
+    );
+
+    it('does not open sub-paths', async () => {
+      process.env.LANDING_PAGE_ENABLED = 'true';
+      stubFetch({ session: { user: null } });
+      const response = await proxy(makeRequest('/landing/x'));
+
+      expect(location(response)).toBe('/login?callbackUrl=%2Flanding%2Fx');
     });
   });
 
