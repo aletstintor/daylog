@@ -71,7 +71,6 @@ const GRID_ITEM: Variants = {
 
 type LandingPageProps = {
   isLoggedIn: boolean;
-  registrationAllowed: boolean;
   version: string;
   footer?: ReactNode;
 };
@@ -130,17 +129,10 @@ function ScrollProgress() {
 
 export default function LandingPage({
   isLoggedIn,
-  registrationAllowed,
   version,
   footer,
 }: LandingPageProps) {
   const t = useTranslations('LandingPage');
-
-  const primaryCta = isLoggedIn
-    ? { href: '/', label: t('nav.openApp') }
-    : registrationAllowed
-      ? { href: '/register', label: t('nav.getStarted') }
-      : { href: '/login', label: t('nav.signIn') };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -170,14 +162,12 @@ export default function LandingPage({
               </Button>
               <LocaleSwitcher />
               <NavThemeToggle />
-              {!isLoggedIn && primaryCta.href !== '/login' && (
-                <Button variant="ghost" size="sm" className="hidden sm:inline-flex font-bold" asChild>
-                  <Link href="/login">{t('nav.signIn')}</Link>
+              {/* Visitors sign in and register on their own instance: only signed-in users get a link. */}
+              {isLoggedIn && (
+                <Button size="sm" className="ml-1 font-bold" asChild>
+                  <Link href="/">{t('nav.openApp')}</Link>
                 </Button>
               )}
-              <Button size="sm" className="ml-1 font-bold" asChild>
-                <Link href={primaryCta.href}>{primaryCta.label}</Link>
-              </Button>
             </div>
           </nav>
         </header>

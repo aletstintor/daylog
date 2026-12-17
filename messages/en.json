@@ -904,13 +904,10 @@
     "metaDescription": "Open-source, self-hosted notes and boards with live collaboration, version history and opt-in encryption.",
     "nav": {
       "label": "Main",
-      "signIn": "Sign in",
-      "getStarted": "Get started",
       "openApp": "Open daylog",
       "github": "daylog on GitHub"
     },
     "hero": {
-      "eyebrow": "Open source · Self-hosted",
       "title": "Your notes and boards,",
       "description": "daylog is a multi-user markdown workspace you run yourself: organize notes in boards, edit together in real time and keep every word under your control.",
       "installCta": "Install it",
